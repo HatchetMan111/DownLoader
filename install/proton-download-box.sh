@@ -24,7 +24,7 @@ APP_TITLE="Proton Download Box"
 APP_DESC="Proton VPN Free download box with desktop, file manager and web UI"
 # Muss zur SCRIPT_VERSION in scripts/install-inside.sh passen. Weicht die
 # geladene Payload ab, war der GitHub-Cache veraltet (wird laut gemeldet).
-EXPECTED_SCRIPT_VERSION="2026-11-28.2"
+EXPECTED_SCRIPT_VERSION="2026-12-3.1"
 PVE_ETC="${PVE_ETC:-/etc/pve}"
 
 # --- GitHub source -----------------------------------------------------------
@@ -687,6 +687,28 @@ verify() {
 }
 
 # --------------------------------------------------------------------------- #
+# fstrim: Thin-Pool schlank halten
+# --------------------------------------------------------------------------- #
+# Die Download-Box löscht ständig Dateien, gibt die Thin-Blöcke aber nie frei →
+# der data-Pool (local-lvm) bläht sich über die Zeit auf, obwohl real wenig
+# belegt ist. Ein wöchentliches `pct fstrim <CT>` gibt die Blöcke frei. Idempotent.
+setup_fstrim() {
+  local cron_file="/etc/cron.weekly/pdb-fstrim-${CT_ID}"
+  if [[ -f "$cron_file" ]] && grep -q "pct fstrim ${CT_ID}" "$cron_file" 2>/dev/null; then
+    ok "fstrim-Cron für CT ${CT_ID} bereits vorhanden"
+    return 0
+  fi
+  cat >"$cron_file" <<EOF
+#!/bin/sh
+# proton-download-box: Thin-Blöcke des Containers ${CT_ID} wöchentlich freigeben.
+/usr/sbin/pct fstrim ${CT_ID} >/dev/null 2>&1
+EOF
+  chmod 0755 "$cron_file"
+  chown root:root "$cron_file"
+  ok "fstrim-Cron eingerichtet: ${cron_file} (wöchentlich)"
+}
+
+# --------------------------------------------------------------------------- #
 # main
 # --------------------------------------------------------------------------- #
 
@@ -718,6 +740,7 @@ fi
 
 run_inside
 verify
+setup_fstrim
 
 # --------------------------------------------------------------------------- #
 # summary

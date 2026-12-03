@@ -251,6 +251,12 @@ Einfach denselben Einzeiler erneut ausführen (oder mit `--id <CT-ID>`).
 Der Installer erkennt die bestehende Installation, aktualisiert Code und Unit
 und **behält alle Passwörter**.
 
+> **Thin-Pool schlank halten:** Der Installer richtet automatisch einen
+> wöchentlichen `pct fstrim`-Cron für den Container ein
+> (`/etc/cron.weekly/pdb-fstrim-<ID>`). Die Download-Box gibt beim Löschen
+> von Dateien die Thin-Blöcke nicht selbst frei – ohne fstrim bläht sich der
+> data-Pool (local-lvm) über die Zeit auf. Der Cron erledigt das automatisch.
+
 ## Deinstall
 
 ```bash
